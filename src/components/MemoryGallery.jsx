@@ -170,7 +170,7 @@ function HeartToGrid({ images }) {
     [-0.4, 1], [0, 1.1], [0.4, 1],
   ].slice(0, images.length);
 
-  // Grid positions (3x3)
+  // Grid positions (3x3) — used to animate from heart into a grid
   const gridPositions = images.map((_, i) => {
     const col = i % 3;
     const row = Math.floor(i / 3);
@@ -184,19 +184,25 @@ function HeartToGrid({ images }) {
     setTimeout(() => setPhase('grid'), 600);
   }, 1400);
 
+  const positions = phase === 'grid' ? gridPositions : heartPositions;
+
   return (
     <div className="relative w-full max-w-2xl mx-auto" style={{ height: '500px' }}>
       <HeartBurst active={burst} />
 
-      {phase === 'grid' ? (
-        // 3x3 grid
-        <div className="grid grid-cols-3 gap-3 w-full h-full p-4">
-          {images.map((img, i) => (
+      <div className="absolute inset-0 flex items-center justify-center">
+        {images.map((img, i) => {
+          const pos = positions[i] || [0, 0];
+          const isGrid = phase === 'grid';
+          return (
             <div
               key={img.id}
-              className="rounded-xl overflow-hidden shadow-lg border-2 border-white transition-all duration-700"
+              className={`absolute overflow-hidden shadow-lg ${isGrid ? 'rounded-xl w-28 h-28 lg:w-36 lg:h-36' : 'rounded-full w-20 h-20'}`}
               style={{
-                animation: `fadeUp 0.5s ease-out ${i * 0.08}s both`,
+                transform: `translate(${pos[0] * scale}px, ${pos[1] * scale}px)`,
+                transition: 'all 0.8s cubic-bezier(0.34,1.56,0.64,1)',
+                transitionDelay: `${i * 0.05}s`,
+                border: '3px solid white',
               }}
             >
               <img
@@ -209,38 +215,9 @@ function HeartToGrid({ images }) {
                 }}
               />
             </div>
-          ))}
-        </div>
-      ) : (
-        // Heart formation
-        <div className="absolute inset-0 flex items-center justify-center">
-          {images.map((img, i) => {
-            const pos = heartPositions[i] || [0, 0];
-            return (
-              <div
-                key={img.id}
-                className="absolute w-20 h-20 rounded-full overflow-hidden border-3 border-white shadow-lg"
-                style={{
-                  transform: `translate(${pos[0] * scale}px, ${pos[1] * scale}px)`,
-                  transition: 'transform 0.8s cubic-bezier(0.34,1.56,0.64,1)',
-                  animationDelay: `${i * 0.05}s`,
-                  border: '3px solid white',
-                }}
-              >
-                <img
-                  src={`/images/memories/${img.src}`}
-                  alt=""
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    e.target.parentNode.style.background = `hsl(${img.id * 37}, 60%, 88%)`;
-                    e.target.style.display = 'none';
-                  }}
-                />
-              </div>
-            );
-          })}
-        </div>
-      )}
+          );
+        })}
+      </div>
     </div>
   );
 }
