@@ -6,13 +6,13 @@ import SeasonSection from './components/SeasonSection';
 import MemoryGallery from './components/MemoryGallery';
 import ClosingSection from './components/ClosingSection';
 import MusicIndicator from './components/MusicIndicator';
-import { useMusicPlayer } from './hooks/useMusicPlayer';
+import MusicPlayerUI from './components/MusicPlayerUI';
+import { MusicPlayerProvider } from './contexts/MusicPlayerContext';
 import { seasons } from './data/content';
 
 export default function App() {
   const [unlocked, setUnlocked] = useState(false);
   const [showContent, setShowContent] = useState(false);
-  const { isPlaying } = useMusicPlayer(unlocked);
 
   const handleUnlock = () => {
     setUnlocked(true);
@@ -37,10 +37,10 @@ export default function App() {
   }
 
   return (
-    <>
+    <MusicPlayerProvider isUnlocked={unlocked}>
       <div className="grain-overlay" />
       <FloatingPetals />
-      <MusicIndicator isPlaying={isPlaying} />
+      <MusicIndicator />
 
       <main>
         <HeroSection />
@@ -72,6 +72,9 @@ export default function App() {
         <MemoryGallery />
         <ClosingSection />
       </main>
-    </>
+
+      {/* Full-screen playlist overlay (rendered on top of everything) */}
+      <MusicPlayerUI />
+    </MusicPlayerProvider>
   );
 }

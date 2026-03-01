@@ -105,7 +105,7 @@ export const seasons = [
 // Name them: memory-1.jpg, memory-2.jpg, etc.
 // Add as many as you like — the gallery will auto-arrange them
 // ============================================================
-export const memoryImages = Array.from({ length: 37 }, (_, i) => ({
+export const memoryImages = Array.from({ length: 36 }, (_, i) => ({
   id: i + 1,
   src: `memory-${i + 1}.jpeg`,
   caption: "",
@@ -114,9 +114,25 @@ export const memoryImages = Array.from({ length: 37 }, (_, i) => ({
 // ============================================================
 // MUSIC FILES
 // Place your music files in: public/music/
-// Name them: song-1.mp3, song-2.mp3, etc.
-// Update this list to match your filenames
+// Naming convention: ARTIST_song_name.mp3
+// Everything before the first '_' is the artist name,
+// everything after is the song title (underscores become spaces).
 // ============================================================
+function parseTrack(filename) {
+  const name = filename.replace(/\.mp3$/i, '');
+  const sep = name.indexOf('_');
+  const artist = sep > 0 ? name.slice(0, sep).replace(/-/g, ' ') : name;
+  const songName = sep > 0
+    ? name.slice(sep + 1).replace(/_/g, ' ')
+    : name;
+  // Title-case helper
+  const titleCase = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
+  return { filename, artist: titleCase(artist), songName: titleCase(songName) };
+}
+
 export const musicPlaylist = [
-  "O_lolu_fe.mp3",
-];
+  "OXYGEN-TLB_o_lolu_fe.mp3",
+  "JVKE_golden_hour.mp3",
+  "BEE-KRIZ_hallelujah.mp3",
+  "ANENDLESSOCEAN_make_you_feel_my_love.mp3",
+].map(parseTrack);
