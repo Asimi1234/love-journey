@@ -17,6 +17,11 @@ export function useMusicPlayer(isUnlocked) {
     audioRef.current = audio;
     audio.volume = 0.4;
 
+    // If only one song, just loop it directly
+    if (musicPlaylist.length === 1) {
+      audio.loop = true;
+    }
+
     const handleEnded = () => playNext();
     audio.addEventListener('ended', handleEnded);
 

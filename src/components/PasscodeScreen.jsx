@@ -57,23 +57,23 @@ export default function PasscodeScreen({ onUnlock }) {
 
       {/* Card */}
       <div
-        className={`relative z-10 glass-card rounded-3xl p-10 flex flex-col items-center gap-6 shadow-2xl max-w-sm w-full mx-4 transition-transform duration-150 ${shake ? 'animate-[shake_0.5s_ease-in-out]' : ''}`}
+        className={`relative z-10 glass-card rounded-3xl px-6 pt-8 pb-12 sm:px-10 sm:pt-10 sm:pb-14 lg:px-8 lg:pt-6 lg:pb-8 flex flex-col items-center gap-5 sm:gap-6 lg:gap-3.5 shadow-2xl max-w-[90vw] sm:max-w-sm w-full transition-transform duration-150 ${shake ? 'animate-[shake_0.5s_ease-in-out]' : ''}`}
         style={shake ? { animation: 'shake 0.5s ease-in-out' } : {}}
       >
         {/* Heart icon */}
-        <div className="text-6xl music-pulse select-none">🌹</div>
+        <div className="text-5xl sm:text-6xl lg:text-5xl music-pulse select-none">🌹</div>
 
         <div className="text-center">
-          <h1 className="font-display text-3xl font-bold text-rose-700 mb-1">For You</h1>
-          <p className="font-script text-rose-400 text-lg">Enter the secret code</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-rose-700 mb-1">For You</h1>
+          <p className="font-script text-rose-400 text-base sm:text-lg">Enter the secret code</p>
         </div>
 
         {/* Dots */}
-        <div className="flex gap-4">
+        <div className="flex gap-3 sm:gap-4">
           {Array.from({ length: PASSCODE.length }).map((_, i) => (
             <div
               key={i}
-              className={`w-4 h-4 rounded-full border-2 transition-all duration-200 ${
+              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border-2 transition-all duration-200 ${
                 i < input.length
                   ? 'bg-rose-400 border-rose-400 scale-110 shadow-lg shadow-rose-200'
                   : 'bg-transparent border-rose-300'
@@ -87,7 +87,7 @@ export default function PasscodeScreen({ onUnlock }) {
         )}
 
         {/* Numpad */}
-        <div className="grid grid-cols-3 gap-3 w-full max-w-xs">
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-3 w-full max-w-[16rem] sm:max-w-xs">
           {KEYS.map((key, i) => (
             <button
               key={i}

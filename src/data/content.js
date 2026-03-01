@@ -105,14 +105,11 @@ export const seasons = [
 // Name them: memory-1.jpg, memory-2.jpg, etc.
 // Add as many as you like — the gallery will auto-arrange them
 // ============================================================
-export const memoryImages = [
-  { id: 1, src: "memory-1.jpeg", caption: "A day to remember" },
-  { id: 2, src: "memory-2.jpeg", caption: "My favorite smile" },
-  { id: 3, src: "memory-3.jpeg", caption: "This moment was everything" },
-  { id: 4, src: "memory-4.jpeg", caption: "Laughing like no one's watching" },
-  { id: 5, src: "memory-5.jpeg", caption: "You and me" },
-  { id: 6, src: "memory-6.jpeg", caption: "Pure happiness" },
-];
+export const memoryImages = Array.from({ length: 37 }, (_, i) => ({
+  id: i + 1,
+  src: `memory-${i + 1}.jpeg`,
+  caption: "",
+}));
 
 // ============================================================
 // MUSIC FILES

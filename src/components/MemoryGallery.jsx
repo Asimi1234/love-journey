@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { memoryImages } from '../data/content';
 import { useInView } from '../hooks/useInView';
 
@@ -55,7 +55,9 @@ function StackedCards({ images, onSwipe }) {
   const [topIndex, setTopIndex] = useState(0);
   const [swiping, setSwiping] = useState(false);
   const [swipeDir, setSwipeDir] = useState(0);
+  const [dragX, setDragX] = useState(0);
   const startX = useRef(null);
+  const dragging = useRef(false);
   const [hint, setHint] = useState(true);
 
   const handleTouchStart = (e) => {
@@ -71,13 +73,37 @@ function StackedCards({ images, onSwipe }) {
     startX.current = null;
   };
 
-  const handleMouseDown = (e) => { startX.current = e.clientX; };
-  const handleMouseUp = (e) => {
-    if (startX.current === null) return;
-    const dx = e.clientX - startX.current;
-    if (Math.abs(dx) > 40) triggerSwipe(dx < 0 ? -1 : 1);
-    startX.current = null;
+  const handleMouseDown = (e) => {
+    e.preventDefault();
+    startX.current = e.clientX;
+    dragging.current = true;
+    setDragX(0);
   };
+
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (!dragging.current || startX.current === null) return;
+      setDragX(e.clientX - startX.current);
+    };
+
+    const handleMouseUp = (e) => {
+      if (!dragging.current || startX.current === null) return;
+      const dx = e.clientX - startX.current;
+      dragging.current = false;
+      setDragX(0);
+      if (Math.abs(dx) > 40) {
+        triggerSwipe(dx < 0 ? -1 : 1);
+      }
+      startX.current = null;
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  });
 
   const triggerSwipe = (dir) => {
     setHint(false);
@@ -104,23 +130,25 @@ function StackedCards({ images, onSwipe }) {
         {visible.map((img, stackIdx) => {
           const isTop = stackIdx === visible.length - 1;
           const rotation = rotations[stackIdx] || 0;
+          const dragOffset = isTop && !swiping ? dragX : 0;
+          const dragRotation = isTop && !swiping ? dragX * 0.1 : 0;
           return (
             <div
               key={img.id}
               onTouchStart={isTop ? handleTouchStart : undefined}
               onTouchEnd={isTop ? handleTouchEnd : undefined}
               onMouseDown={isTop ? handleMouseDown : undefined}
-              onMouseUp={isTop ? handleMouseUp : undefined}
               className="memory-card absolute left-1/2 top-0"
               style={{
-                transform: `translateX(-50%) rotate(${rotation}deg) ${
+                transform: `translateX(-50%) rotate(${rotation + dragRotation}deg) translateX(${
                   isTop && swiping
-                    ? `translateX(${swipeDir * 200}px) rotate(${rotation + swipeDir * 15}deg)`
-                    : ''
-                }`,
+                    ? `${swipeDir * 200}px) rotate(${swipeDir * 15}deg`
+                    : `${dragOffset}px`
+                })`,
                 zIndex: stackIdx + 1,
-                transition: isTop && swiping ? 'transform 0.4s ease-in-out' : 'transform 0.2s',
+                transition: isTop && (swiping || dragging.current) ? (swiping ? 'transform 0.4s ease-in-out' : 'none') : 'transform 0.2s',
                 top: `${stackIdx * 6}px`,
+                opacity: isTop && !swiping ? Math.max(0.5, 1 - Math.abs(dragX) / 400) : (isTop && swiping ? 0.7 : 1),
               }}
             >
               <div className="w-full h-full bg-white p-3 pb-10 flex flex-col shadow-xl">
@@ -128,6 +156,7 @@ function StackedCards({ images, onSwipe }) {
                   src={`/images/memories/${img.src}`}
                   alt={img.caption}
                   className="w-full flex-1 object-cover rounded"
+                  draggable={false}
                   onError={(e) => {
                     e.target.parentNode.style.background = `hsl(${img.id * 37}, 60%, 88%)`;
                     e.target.style.display = 'none';
@@ -144,7 +173,8 @@ function StackedCards({ images, onSwipe }) {
 
       {hint && (
         <div className="flex items-center gap-2 text-rose-400/70 font-script text-lg animate-pulse">
-          <span>← swipe</span>
+          <span className="hidden sm:inline">click & drag</span>
+          <span className="sm:hidden">swipe</span>
           <span className="text-2xl">💕</span>
         </div>
       )}
@@ -161,48 +191,69 @@ function HeartToGrid({ images }) {
   const [phase, setPhase] = useState('heart'); // heart | grid
   const [burst, setBurst] = useState(true);
 
-  // Heart shape positions (normalized -1 to 1)
+  // Heart shape positions for the brief animation (up to 12 images shown)
   const heartPositions = [
     [-0.5, -0.8], [0, -1], [0.5, -0.8],
     [-0.9, -0.4], [0.9, -0.4],
     [-1, 0.1], [1, 0.1],
     [-0.8, 0.6], [0.8, 0.6],
     [-0.4, 1], [0, 1.1], [0.4, 1],
-  ].slice(0, images.length);
+  ];
 
-  // Grid positions (3x3) — used to animate from heart into a grid
-  const gridPositions = images.map((_, i) => {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    return [(col - 1) * 1.1, (row - 1) * 1.3];
-  });
-
+  const heartImages = images.slice(0, heartPositions.length);
   const scale = 100;
 
-  setTimeout(() => {
-    if (burst) setBurst(false);
-    setTimeout(() => setPhase('grid'), 600);
-  }, 1400);
-
-  const positions = phase === 'grid' ? gridPositions : heartPositions;
+  useEffect(() => {
+    const t1 = setTimeout(() => setBurst(false), 1400);
+    const t2 = setTimeout(() => setPhase('grid'), 2000);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, []);
 
   return (
-    <div className="relative w-full max-w-2xl mx-auto" style={{ height: '500px' }}>
-      <HeartBurst active={burst} />
+    <div className="relative w-full max-w-4xl mx-auto">
+      {/* Heart phase */}
+      {phase === 'heart' && (
+        <div className="relative w-full" style={{ height: '350px' }}>
+          <HeartBurst active={burst} />
+          <div className="absolute inset-0 flex items-center justify-center">
+            {heartImages.map((img, i) => {
+              const pos = heartPositions[i];
+              return (
+                <div
+                  key={img.id}
+                  className="absolute rounded-full w-20 h-20 overflow-hidden shadow-lg"
+                  style={{
+                    transform: `translate(${pos[0] * scale}px, ${pos[1] * scale}px)`,
+                    transition: 'all 0.8s cubic-bezier(0.34,1.56,0.64,1)',
+                    transitionDelay: `${i * 0.05}s`,
+                    border: '3px solid white',
+                  }}
+                >
+                  <img
+                    src={`/images/memories/${img.src}`}
+                    alt={img.caption}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.parentNode.style.background = `hsl(${img.id * 37}, 60%, 88%)`;
+                      e.target.style.display = 'none';
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
-      <div className="absolute inset-0 flex items-center justify-center">
-        {images.map((img, i) => {
-          const pos = positions[i] || [0, 0];
-          const isGrid = phase === 'grid';
-          return (
+      {/* Grid phase */}
+      {phase === 'grid' && (
+        <div className="grid grid-cols-3 lg:grid-cols-4 gap-3 lg:gap-4 w-full px-2">
+          {images.map((img, i) => (
             <div
               key={img.id}
-              className={`absolute overflow-hidden shadow-lg ${isGrid ? 'rounded-xl w-28 h-28 lg:w-36 lg:h-36' : 'rounded-full w-20 h-20'}`}
+              className="rounded-xl overflow-hidden shadow-lg border-2 border-white aspect-square"
               style={{
-                transform: `translate(${pos[0] * scale}px, ${pos[1] * scale}px)`,
-                transition: 'all 0.8s cubic-bezier(0.34,1.56,0.64,1)',
-                transitionDelay: `${i * 0.05}s`,
-                border: '3px solid white',
+                animation: `fadeUp 0.5s ease-out ${i * 0.04}s both`,
               }}
             >
               <img
@@ -215,9 +266,9 @@ function HeartToGrid({ images }) {
                 }}
               />
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -230,7 +281,7 @@ export default function MemoryGallery() {
   return (
     <section
       ref={ref}
-      className="min-h-screen py-24 px-6 relative overflow-hidden"
+      className="min-h-screen pt-24 pb-36 px-6 relative overflow-hidden"
       style={{ background: 'linear-gradient(160deg, #fce7f3, #ede9fe, #fff7ed)' }}
     >
       {/* Decorative blobs */}
