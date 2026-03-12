@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 const words = ['Beautiful', 'Wonderful', 'My Person', 'My Heart', 'Everything'];
 
-export default function HeroSection() {
+export default function HeroSection({ isBirthday }) {
   const [wordIndex, setWordIndex] = useState(0);
   const [visible, setVisible] = useState(true);
 
@@ -24,6 +24,13 @@ export default function HeroSection() {
       <div className="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full bg-purple-200/20 blur-3xl animate-pulse pointer-events-none" style={{ animationDelay: '1.5s' }} />
 
       <div className="relative z-10 flex flex-col items-center gap-6 animate-[fadeUp_1s_ease-out_0.3s_both]">
+        {isBirthday && (
+          <div className="glass-card rounded-2xl px-6 py-4 mb-2 text-center animate-[fadeUp_0.8s_ease-out_both]">
+            <p className="font-script text-rose-600 text-xl sm:text-2xl">
+              🎂 Happy Birthday! Today is extra special because of you
+            </p>
+          </div>
+        )}
         <div className="text-6xl lg:text-8xl animate-float select-none">🌹</div>
 
         <h1 className="font-display font-black text-rose-800" style={{ fontSize: 'clamp(2.5rem, 8vw, 6rem)', lineHeight: 1.1 }}>

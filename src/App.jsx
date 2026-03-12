@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import Confetti from 'react-confetti';
 import PasscodeScreen from './components/PasscodeScreen';
+import LoadingScreen from './components/LoadingScreen';
 import FloatingPetals from './components/FloatingPetals';
 import HeroSection from './components/HeroSection';
 import SeasonSection from './components/SeasonSection';
@@ -8,15 +10,32 @@ import ClosingSection from './components/ClosingSection';
 import MusicIndicator from './components/MusicIndicator';
 import MusicPlayerUI from './components/MusicPlayerUI';
 import { MusicPlayerProvider } from './contexts/MusicPlayerContext';
-import { seasons } from './data/content';
+import { seasons, BIRTHDAY } from './data/content';
+
+function useWindowSize() {
+  const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
+  useEffect(() => {
+    const handler = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', handler);
+    return () => window.removeEventListener('resize', handler);
+  }, []);
+  return size;
+}
 
 export default function App() {
   const [unlocked, setUnlocked] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [showContent, setShowContent] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const { w, h } = useWindowSize();
+
+  const today = new Date();
+  const isBirthday = today.getMonth() + 1 === BIRTHDAY.month && today.getDate() === BIRTHDAY.day;
 
   const handleUnlock = () => {
     setUnlocked(true);
-    setTimeout(() => setShowContent(true), 400);
+    if (isBirthday) setShowConfetti(true);
+    setTimeout(() => setLoading(true), 400);
   };
 
   // Prevent right-click on images (optional privacy touch)
@@ -31,7 +50,11 @@ export default function App() {
       <>
         <div className="grain-overlay" />
         <FloatingPetals />
-        <PasscodeScreen onUnlock={handleUnlock} />
+        {loading ? (
+          <LoadingScreen onReady={() => setShowContent(true)} />
+        ) : (
+          <PasscodeScreen onUnlock={handleUnlock} />
+        )}
       </>
     );
   }
@@ -42,8 +65,19 @@ export default function App() {
       <FloatingPetals />
       <MusicIndicator />
 
+      {showConfetti && (
+        <Confetti
+          width={w}
+          height={h}
+          recycle={false}
+          numberOfPieces={300}
+          colors={['#f43f5e', '#ec4899', '#a855f7', '#d97706', '#fda4af', '#f9a8d4']}
+          style={{ position: 'fixed', top: 0, left: 0, zIndex: 80, pointerEvents: 'none' }}
+        />
+      )}
+
       <main>
-        <HeroSection />
+        <HeroSection isBirthday={isBirthday} />
 
         {/* Wavy divider */}
         <div className="wavy-divider bg-romance">

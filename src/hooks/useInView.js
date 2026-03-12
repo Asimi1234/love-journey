@@ -17,7 +17,8 @@ export function useInView(options = {}) {
     const current = ref.current;
     if (current) observer.observe(current);
     return () => { if (current) observer.unobserve(current); };
-  }, [options]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return [ref, inView];
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { useInView } from '../hooks/useInView';
 
 function TypewriterText({ text, active }) {
@@ -26,12 +27,19 @@ function TypewriterText({ text, active }) {
   }, [active, text]);
 
   return (
-    <p className="season-text font-body italic" style={{ whiteSpace: 'pre-wrap' }}>
-      {displayed}
-      {!done && active && (
-        <span className="inline-block w-[2px] h-5 bg-rose-400 ml-1 align-middle animate-pulse" />
-      )}
-    </p>
+    <div className="relative">
+      {/* Invisible full text to reserve the final height */}
+      <p className="season-text font-body italic invisible" style={{ whiteSpace: 'pre-wrap' }} aria-hidden="true">
+        {text}
+      </p>
+      {/* Visible typed text layered on top */}
+      <p className="season-text font-body italic absolute inset-0" style={{ whiteSpace: 'pre-wrap' }}>
+        {displayed}
+        {!done && active && (
+          <span className="inline-block w-[2px] h-5 bg-rose-400 ml-1 align-middle animate-pulse" />
+        )}
+      </p>
+    </div>
   );
 }
 
@@ -62,6 +70,29 @@ function AnimatedConnector({ color, isLast }) {
   );
 }
 
+const containerVariants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.3 } },
+};
+
+const imageVariants = (isEven) => ({
+  hidden: { x: isEven ? -80 : 80, opacity: 0 },
+  visible: {
+    x: 0,
+    opacity: 1,
+    transition: { type: 'spring', stiffness: 60, damping: 18 },
+  },
+});
+
+const textVariants = {
+  hidden: { y: 40, opacity: 0 },
+  visible: {
+    y: 0,
+    opacity: 1,
+    transition: { type: 'spring', stiffness: 60, damping: 18 },
+  },
+};
+
 export default function SeasonSection({ season, index, isLast }) {
   const [ref, inView] = useInView({ threshold: 0.25 });
   const isEven = index % 2 === 0;
@@ -81,11 +112,15 @@ export default function SeasonSection({ season, index, isLast }) {
           {String(index + 1).padStart(2, '0')}
         </div>
 
-        <div
-          className={`max-w-5xl w-full flex flex-col ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'} items-center gap-12 lg:gap-20 transition-all duration-1000 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-16'}`}
+        <motion.div
+          className={`max-w-5xl w-full flex flex-col ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'} items-center gap-12 lg:gap-20`}
+          variants={containerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.25 }}
         >
           {/* Image side */}
-          <div className="flex-1 flex justify-center">
+          <motion.div className="flex-1 flex justify-center" variants={imageVariants(isEven)}>
             <div className="relative group">
               {/* Decorative ring */}
               <div
@@ -99,8 +134,9 @@ export default function SeasonSection({ season, index, isLast }) {
                   src={`/images/roadmap/${season.image}`}
                   alt={season.title}
                   className="w-full h-full object-cover"
+                  loading="lazy"
+                  decoding="async"
                   onError={(e) => {
-                    // Fallback gradient if image not found
                     e.target.style.display = 'none';
                     e.target.parentNode.style.background = `linear-gradient(135deg, ${season.color}, ${season.accentColor}44)`;
                   }}
@@ -117,10 +153,10 @@ export default function SeasonSection({ season, index, isLast }) {
                 🌸
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Text side */}
-          <div className="flex-1 flex flex-col gap-4 text-center lg:text-left">
+          <motion.div className="flex-1 flex flex-col gap-4 text-center lg:text-left" variants={textVariants}>
             <div>
               <p
                 className="font-script text-xl mb-2"
@@ -148,8 +184,8 @@ export default function SeasonSection({ season, index, isLast }) {
             </div>
 
             <TypewriterText text={season.text} active={inView} />
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       <AnimatedConnector color={season.accentColor} isLast={isLast} />

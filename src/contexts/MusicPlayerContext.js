@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo } from 'react';
+import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
 import { useMusicPlayer } from '../hooks/useMusicPlayer';
 
 const MusicPlayerContext = createContext(null);
@@ -7,15 +7,15 @@ export function MusicPlayerProvider({ isUnlocked, children }) {
   const player = useMusicPlayer(isUnlocked);
   const [showPlaylist, setShowPlaylist] = useState(false);
 
-  const openPlaylist = () => setShowPlaylist(true);
-  const closePlaylist = () => setShowPlaylist(false);
+  const openPlaylist = useCallback(() => setShowPlaylist(true), []);
+  const closePlaylist = useCallback(() => setShowPlaylist(false), []);
 
   const value = useMemo(() => ({
     ...player,
     showPlaylist,
     openPlaylist,
     closePlaylist,
-  }), [player, showPlaylist]);
+  }), [player, showPlaylist, openPlaylist, closePlaylist]);
 
   return (
     <MusicPlayerContext.Provider value={value}>

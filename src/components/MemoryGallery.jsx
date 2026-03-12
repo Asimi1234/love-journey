@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { memoryImages } from '../data/content';
 import { useInView } from '../hooks/useInView';
+import PhotoLightbox from './PhotoLightbox';
 
 // Shuffle utility
 function shuffle(arr) {
@@ -60,8 +61,30 @@ function StackedCards({ images, onSwipe }) {
   const dragging = useRef(false);
   const [hint, setHint] = useState(true);
 
+  const startY = useRef(null);
+  const swipeLocked = useRef(false);
+
   const handleTouchStart = (e) => {
     startX.current = e.touches[0].clientX;
+    startY.current = e.touches[0].clientY;
+    swipeLocked.current = false;
+  };
+
+  const handleTouchMove = (e) => {
+    if (startX.current === null) return;
+    const dx = Math.abs(e.touches[0].clientX - startX.current);
+    const dy = Math.abs(e.touches[0].clientY - startY.current);
+    // If horizontal movement dominates, lock the swipe and block vertical scroll
+    if (!swipeLocked.current && dx > 10) {
+      swipeLocked.current = true;
+    }
+    if (swipeLocked.current) {
+      e.preventDefault();
+    }
+    // If vertical clearly wins, release
+    if (!swipeLocked.current && dy > dx + 10) {
+      startX.current = null;
+    }
   };
 
   const handleTouchEnd = (e) => {
@@ -71,6 +94,8 @@ function StackedCards({ images, onSwipe }) {
       triggerSwipe(dx < 0 ? -1 : 1);
     }
     startX.current = null;
+    startY.current = null;
+    swipeLocked.current = false;
   };
 
   const handleMouseDown = (e) => {
@@ -136,6 +161,7 @@ function StackedCards({ images, onSwipe }) {
             <div
               key={img.id}
               onTouchStart={isTop ? handleTouchStart : undefined}
+              onTouchMove={isTop ? handleTouchMove : undefined}
               onTouchEnd={isTop ? handleTouchEnd : undefined}
               onMouseDown={isTop ? handleMouseDown : undefined}
               className="memory-card absolute left-1/2 top-0"
@@ -157,6 +183,7 @@ function StackedCards({ images, onSwipe }) {
                   alt={img.caption}
                   className="w-full flex-1 object-cover rounded"
                   draggable={false}
+                  loading="lazy"
                   onError={(e) => {
                     e.target.parentNode.style.background = `hsl(${img.id * 37}, 60%, 88%)`;
                     e.target.style.display = 'none';
@@ -186,22 +213,28 @@ function StackedCards({ images, onSwipe }) {
   );
 }
 
+// Generate heart outline positions using the parametric heart curve
+function generateHeartPositions(count) {
+  const positions = [];
+  for (let i = 0; i < count; i++) {
+    const t = (i / count) * 2 * Math.PI;
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    positions.push([x / 17, -y / 17]);
+  }
+  return positions;
+}
+
 // Heart formation → grid
 function HeartToGrid({ images }) {
   const [phase, setPhase] = useState('heart'); // heart | grid
   const [burst, setBurst] = useState(true);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
 
-  // Heart shape positions for the brief animation (up to 12 images shown)
-  const heartPositions = [
-    [-0.5, -0.8], [0, -1], [0.5, -0.8],
-    [-0.9, -0.4], [0.9, -0.4],
-    [-1, 0.1], [1, 0.1],
-    [-0.8, 0.6], [0.8, 0.6],
-    [-0.4, 1], [0, 1.1], [0.4, 1],
-  ];
-
-  const heartImages = images.slice(0, heartPositions.length);
-  const scale = 100;
+  const heartCount = Math.min(24, images.length);
+  const heartPositions = generateHeartPositions(heartCount);
+  const heartImages = images.slice(0, heartCount);
+  const scale = 130;
 
   useEffect(() => {
     const t1 = setTimeout(() => setBurst(false), 1400);
@@ -213,7 +246,7 @@ function HeartToGrid({ images }) {
     <div className="relative w-full max-w-4xl mx-auto">
       {/* Heart phase */}
       {phase === 'heart' && (
-        <div className="relative w-full" style={{ height: '350px' }}>
+        <div className="relative w-full" style={{ height: '400px' }}>
           <HeartBurst active={burst} />
           <div className="absolute inset-0 flex items-center justify-center">
             {heartImages.map((img, i) => {
@@ -233,6 +266,7 @@ function HeartToGrid({ images }) {
                     src={`/images/memories/${img.src}`}
                     alt={img.caption}
                     className="w-full h-full object-cover"
+                    loading="lazy"
                     onError={(e) => {
                       e.target.parentNode.style.background = `hsl(${img.id * 37}, 60%, 88%)`;
                       e.target.style.display = 'none';
@@ -251,15 +285,19 @@ function HeartToGrid({ images }) {
           {images.map((img, i) => (
             <div
               key={img.id}
-              className="rounded-xl overflow-hidden shadow-lg border-2 border-white aspect-square"
+              className="rounded-xl overflow-hidden shadow-lg border-2 border-white aspect-square cursor-pointer hover:scale-[1.03] transition-transform duration-200"
               style={{
-                animation: `fadeUp 0.5s ease-out ${i * 0.04}s both`,
+                animation: `fadeUp 0.4s ease-out ${Math.min(i * 0.02, 0.3)}s both`,
+                contentVisibility: 'auto',
               }}
+              onClick={() => setLightboxIndex(i)}
             >
               <img
                 src={`/images/memories/${img.src}`}
                 alt={img.caption}
                 className="w-full h-full object-cover"
+                loading="lazy"
+                decoding="async"
                 onError={(e) => {
                   e.target.parentNode.style.background = `hsl(${img.id * 37}, 60%, 88%)`;
                   e.target.style.display = 'none';
@@ -268,6 +306,15 @@ function HeartToGrid({ images }) {
             </div>
           ))}
         </div>
+      )}
+
+      {lightboxIndex !== null && (
+        <PhotoLightbox
+          images={images}
+          index={lightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          onNavigate={setLightboxIndex}
+        />
       )}
     </div>
   );
@@ -303,7 +350,7 @@ export default function MemoryGallery() {
         </div>
 
         {phase === 'stack' ? (
-          <StackedCards images={images} onSwipe={() => setPhase('heartGrid')} />
+          <StackedCards images={images.slice(0, 7)} onSwipe={() => setPhase('heartGrid')} />
         ) : (
           <HeartToGrid images={images} />
         )}
